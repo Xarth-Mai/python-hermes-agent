@@ -1,0 +1,94 @@
+--- a/pm/client.py
++++ b/pm/client.py
+@@ -217,6 +217,17 @@
+ def sync_venv(extras=None, *, explicit=False, plugins: PluginInput | None = None, repair=False,
+               project_root: Path | None = None, evict_incompatible_plugins: bool = False,
+               automatic: list[str] | None = None, carried: list[str] | None = None) -> None:
++    from hermes_cli.steward import read_install_stamp
++    from pm.plugin_inputs import StagedUpdate
++
++    if (plugins is not None and isinstance(plugins, (Selection, StagedUpdate))
++            and (project_root is None or Path(project_root).resolve() == paths.repo_root().resolve())
++            and read_install_stamp(paths.repo_root()).get("updateMechanism") == "external"):
++        if extras or repair or evict_incompatible_plugins or automatic or carried:
++            raise ValueError("External plugin publication cannot change Python features")
++        from pm.arch_plugins import publish
++        return publish(plugins)
++
+     from pm.environments import running_from_selected_environment
+ 
+     if extras and not explicit and not repair and not running_from_selected_environment(
+--- /dev/null
++++ b/pm/arch_plugins.py
+@@ -0,0 +1,71 @@
++"""Arch-owned Python: publish plugins without replacing distro dependencies."""
++from importlib.metadata import PackageNotFoundError, version
++from pathlib import Path
++import sys
++
++
++def publish(plugins):
++    from pm import receipt
++
++    token = receipt.begin('sync')
++    outcome = 'failed'
++    try:
++        _publish(plugins)
++        outcome = 'ok'
++    except BaseException as exc:
++        receipt.record_step('dependency-sync', False, f'{type(exc).__name__}: {exc}')
++        raise
++    finally:
++        receipt.finalize(outcome, 0 if outcome == 'ok' else 1, token=token)
++
++
++def _publish(plugins):
++    from packaging.requirements import Requirement
++    from packaging.specifiers import SpecifierSet
++    from pm import paths
++    from pm.install import _publication, _publish_inactive, _venv_install_lock
++    from pm.plugin_declarations import read_python_declaration
++    from pm.publication import StagedPlugin
++    from hermes_cli.runtime_state import recover_publication
++
++    with _venv_install_lock(patient=True):
++        recover_publication(paths.repo_root())
++        change = _publication(plugins)
++        if change is None:
++            raise ValueError('External plugin publication requires a selection or staged update')
++        from pm.plugin_inputs import Selection
++        from pm.workspace import enabled_plugin_dirs
++        if isinstance(plugins, Selection):
++            data = plugins.data
++            sources = enabled_plugin_dirs(proposed_home=data['home'], enabled=data['enabled'],
++                                          disabled=data['disabled']) + list(data.get('extra_dirs', ()))
++        elif isinstance(change, StagedPlugin) and change.active:
++            sources = [change.staged if path.resolve() == change.target.resolve() else path
++                       for path in enabled_plugin_dirs(installing=change.target)]
++        else:
++            sources = []  # Disabled code publication does not admit dependencies.
++        for source in sources:
++            declaration = read_python_declaration(Path(source))
++            if declaration.external:
++                continue
++            if declaration.pyproject_installs:
++                raise ValueError('Plugin package builds require a distro package; install with pacman')
++            if declaration.requires_python and not SpecifierSet(declaration.requires_python).contains(
++                    '.'.join(map(str, sys.version_info[:3])), prereleases=True):
++                raise ValueError(f'Plugin requires Python {declaration.requires_python}')
++            for spec in declaration.requirements:
++                req = Requirement(spec)
++                if req.marker and not req.marker.evaluate():
++                    continue
++                if req.url:
++                    raise ValueError('Direct URL dependencies require a reviewed distro package')
++                if req.name.lower().replace('_', '-') == 'hermes-agent':
++                    continue  # Core compatibility was checked by native manifest admission.
++                try:
++                    installed = version(req.name)
++                except PackageNotFoundError:
++                    installed = None
++                if req.extras or installed is None or not req.specifier.contains(installed, prereleases=True):
++                    raise ValueError(f'Plugin dependency {spec} is not satisfied; install a compatible package with pacman')
++        # Native journal + compare-and-swap publish; no environment/facts mutation.
++        _publish_inactive(change)

@@ -1,7 +1,7 @@
 pkgbase = python-hermes-agent
 	pkgdesc = The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere
-	pkgver = 0.22.0
-	pkgrel = 2
+	pkgver = 0.23.1
+	pkgrel = 1
 	url = https://github.com/NousResearch/hermes-agent
 	arch = any
 	license = MIT
@@ -9,9 +9,9 @@ pkgbase = python-hermes-agent
 	makedepends = python-installer
 	makedepends = python-wheel
 	makedepends = python-build
-	makedepends = python-setuptools
-	makedepends = npm
-	depends = nodejs
+	makedepends = python-setuptools>=84.1.0
+	makedepends = pnpm>=12
+	depends = nodejs>=26
 	depends = python>=3.14
 	depends = python-dotenv
 	depends = python-prompt_toolkit
@@ -71,15 +71,19 @@ pkgbase = python-hermes-agent
 	optdepends = python-defusedxml: XML hardening for WeCom
 	options = !strip
 	options = !debug
-	source = hermes-agent::git+https://github.com/NousResearch/hermes-agent.git#commit=e06df9c2eae6901f4c88f464e0ae6e753c0428b8
+	source = v0.23.1.tar.gz::https://github.com/NousResearch/hermes-agent/archive/refs/tags/v0.23.1.tar.gz
 	source = 0002-use-hermes-wrapper-for-systemd-gateway.patch
 	source = 0003-preserve-system-python-for-arch-package.patch
+	source = 0004-publish-plugins-with-distro-python.patch
+	source = test-external-plugins.py
 	source = hermes-wrapper
 	source = check-package.py
-	sha256sums = SKIP
+	sha256sums = 52a8eb321f368576034f40595491abf9646b60c3861eee0cf45f610e5faa9bb6
 	sha256sums = 658cf475a1b8a064616136f2c2c659f97a8162ec4294ad8c8df4cfe03a41a6cc
 	sha256sums = e433a8ed6b48ae6b7de2772bb797be96db7b0a5d54d45c9e72310bcac633f4ff
+	sha256sums = 5a53126ef1f2698745118257f024308d912d68d148edde15705a0b23598336e7
+	sha256sums = 2bdc5b2fb43298b41587270799bebbe683a084dc0345c5d8674325732cf1c6fa
 	sha256sums = 904cd6e09ad691f7fefd90b2e13f03cf7e184917c3924ced34cfca16b9c456f8
-	sha256sums = f9a48f9b8463194164bdeeb71230867915232ee0e6d9a13d29f144c936fa2d82
+	sha256sums = 552ee1b026843174f95e6a3b4d4b57ed6676d8068538ef951f18c2e9a81d9b83
 
 pkgname = python-hermes-agent

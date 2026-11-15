@@ -3,15 +3,15 @@
 
 _pkgname=hermes-agent
 pkgname=python-${_pkgname}
-tag=0.22.0
-pkgver=0.22.0
-pkgrel=2
-_commit=e06df9c2eae6901f4c88f464e0ae6e753c0428b8
+tag=0.23.1
+pkgver=0.23.1
+pkgrel=1
+_commit=3b421578588243f920886e6fe79a6faa87ea026e
 pkgdesc="The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere"
 arch=('any')
 url="https://github.com/NousResearch/${_pkgname}"
 license=('MIT')
-depends=('nodejs' 'python>=3.14' 'python-dotenv' 'python-prompt_toolkit' 'python-openai' 'python-fire'
+depends=('nodejs>=26' 'python>=3.14' 'python-dotenv' 'python-prompt_toolkit' 'python-openai' 'python-fire'
           'python-ruamel-yaml' 'python-rich' 'python-pyjwt' 'python-tenacity' 'python-yaml'
           'python-httpx' 'python-socksio' 'python-requests' 'python-jinja' 'python-pydantic' 'python-psutil'
           'python-markdown' 'python-pathspec' 'python-ptyprocess' 'python-snowballstemmer'
@@ -40,40 +40,49 @@ optdepends=('python-telegram-bot: Telegram messaging support'
             'python-asyncpg: PostgreSQL async for Matrix'
             'python-aiohttp-socks: SOCKS proxy for Matrix'
             'python-defusedxml: XML hardening for WeCom')
-makedepends=('git' 'python-installer' 'python-wheel' 'python-build' 'python-setuptools' 'npm')
+makedepends=('git' 'python-installer' 'python-wheel' 'python-build' 'python-setuptools>=84.1.0' 'pnpm>=12')
 # Bun / JS bundles and generated assets should not be stripped.
 options=('!strip' '!debug')
 source=(
-    "${_pkgname}::git+${url}.git#commit=${_commit}"
+    "v${tag}.tar.gz::${url}/archive/refs/tags/v${tag}.tar.gz"
     "0002-use-hermes-wrapper-for-systemd-gateway.patch"
     "0003-preserve-system-python-for-arch-package.patch"
+    "0004-publish-plugins-with-distro-python.patch"
+    "test-external-plugins.py"
     "hermes-wrapper"
     "check-package.py"
 )
-sha256sums=('SKIP'
+sha256sums=('52a8eb321f368576034f40595491abf9646b60c3861eee0cf45f610e5faa9bb6'
             '658cf475a1b8a064616136f2c2c659f97a8162ec4294ad8c8df4cfe03a41a6cc'
             'e433a8ed6b48ae6b7de2772bb797be96db7b0a5d54d45c9e72310bcac633f4ff'
+            '5a53126ef1f2698745118257f024308d912d68d148edde15705a0b23598336e7'
+            '2bdc5b2fb43298b41587270799bebbe683a084dc0345c5d8674325732cf1c6fa'
             '904cd6e09ad691f7fefd90b2e13f03cf7e184917c3924ced34cfca16b9c456f8'
-            'f9a48f9b8463194164bdeeb71230867915232ee0e6d9a13d29f144c936fa2d82')
+            '552ee1b026843174f95e6a3b4d4b57ed6676d8068538ef951f18c2e9a81d9b83')
 
 prepare() {
-  cd "${srcdir}/${_pkgname}"
+  cd "${srcdir}/${_pkgname}-${tag}"
   # Arch Linux packaging uses distro setuptools.
   # Relax upstream's setuptools pin so the package can build with
   # the current Arch Python toolchain.
   sed -i \
     -e 's/setuptools>=77.0,<83/setuptools>=77.0/' \
-    -e 's/setuptools==83.0.0/setuptools>=77.0/' \
+    -e 's/setuptools==84.1.0/setuptools>=84.1.0/' \
     -e "s/version = \"0.0.0\"/version = \"${pkgver}\"/" \
     pyproject.toml
   # Use the packaged hermes wrapper for generated systemd units.
   # This preserves HERMES_* runtime asset environment variables.
   patch -p1 < "${srcdir}/0002-use-hermes-wrapper-for-systemd-gateway.patch"
   patch -p1 < "${srcdir}/0003-preserve-system-python-for-arch-package.patch"
+  patch -p1 < "${srcdir}/0004-publish-plugins-with-distro-python.patch"
+  # Arch supplies pnpm; retain workspace engines and the frozen dependency lock.
+  python -c 'import json; from pathlib import Path; p=Path("package.json"); d=json.loads(p.read_text()); del d["scripts"]["preinstall"]; p.write_text(json.dumps(d, indent=2) + "\n")'
 }
 
 build() {
-  cd "${srcdir}/${_pkgname}"
+  cd "${srcdir}/${_pkgname}-${tag}"
+  export CI=1 TMPDIR="${srcdir}/.build-tmp"
+  install -d "${TMPDIR}"
 
   # Upstream blocks normal wheel builds because runtime assets are not included.
   # We package those assets separately below, matching the upstream Nix layout.
@@ -82,21 +91,20 @@ build() {
     --source build --update-mechanism external
   HERMES_NIX_BUILD=1 python -m build --wheel --no-isolation --quiet
 
-  # Build the dashboard and TUI from the upstream npm workspaces.
-  # The dashboard outputs to hermes_cli/web_dist via vite.config.ts.
-  npm ci --workspace web --workspace ui-tui --include-workspace-root \
-    --silent --no-fund --no-audit --progress=false
-  npm run --silent build --workspace web
-  npm run --silent build --workspace ui-tui
+  # Only compile the dashboard and TUI, not the Electron desktop workspace.
+  pnpm --filter . --filter web... --filter hermes-tui... install --frozen-lockfile
+  pnpm --dir web run build
+  pnpm --dir ui-tui run build
 }
 
 check() {
-  cd "${srcdir}/${_pkgname}"
-  PYTHONPATH=. python "${srcdir}/check-package.py"
+  cd "${srcdir}/${_pkgname}-${tag}"
+  HERMES_INSTALL_ROOT="$PWD" PYTHONPATH=. python "${srcdir}/check-package.py"
+  HERMES_INSTALL_ROOT="$PWD" PYTHONPATH=. python "${srcdir}/test-external-plugins.py"
 }
 
 package() {
-  cd "${srcdir}/${_pkgname}"
+  cd "${srcdir}/${_pkgname}-${tag}"
 
   python -m installer --destdir="${pkgdir}" --prefix=/usr dist/*.whl
 
@@ -123,7 +131,8 @@ package() {
   cp -r hermes_cli/web_dist "${_share}/web_dist"
 
   test -f ui-tui/dist/entry.js
-  install -Dm644 ui-tui/dist/entry.js "${pkgdir}/usr/lib/hermes-agent/ui-tui/dist/entry.js"
+  install -d "${pkgdir}/usr/lib/hermes-agent/ui-tui"
+  cp -r ui-tui/dist "${pkgdir}/usr/lib/hermes-agent/ui-tui/dist"
   install -Dm644 ui-tui/package.json "${pkgdir}/usr/lib/hermes-agent/ui-tui/package.json"
 
   install -d "${pkgdir}/usr/lib/hermes-agent"

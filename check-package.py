@@ -29,8 +29,8 @@ with tempfile.TemporaryDirectory(prefix="hermes-package-check-") as tmp:
         from pm.paths import repo_root
 
         version = get_version_info()
-        assert version.base_version == "0.22.0", version
-        assert version.commit == "e06df9c2eae6901f4c88f464e0ae6e753c0428b8", version
+        assert version.base_version == "0.23.1", version
+        assert version.commit == "3b421578588243f920886e6fe79a6faa87ea026e", version
         assert read_install_stamp(repo_root())["updateMechanism"] == "external"
 
         from hermes_cli import gateway

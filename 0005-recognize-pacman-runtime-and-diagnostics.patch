@@ -1,0 +1,33 @@
+--- a/hermes_cli/config.py
++++ b/hermes_cli/config.py
+@@ -282,0 +283,4 @@
++    from hermes_cli.steward import read_install_stamp
++    stamp = read_install_stamp(root)
++    if stamp.get("distribution") == "pacman" and stamp.get("updateMechanism") == "external":
++        return "pacman"
+@@ -328,0 +333 @@
++    "pacman": "pacman -Syu",
+--- a/hermes_cli/doctor_platform.py
++++ b/hermes_cli/doctor_platform.py
+@@ -598 +598 @@
+-    if is_nix_install_method(method) or method in ("docker", "apt"):
++    if is_nix_install_method(method) or method in ("docker", "apt", "pacman"):
+--- a/hermes_cli/doctor_tools.py
++++ b/hermes_cli/doctor_tools.py
+@@ -376 +376,3 @@
+-    if _pm_tool_path("node") or (_is_termux() and _safe_which("node")):
++    from hermes_cli.config import detect_install_method
++    system_node = (_is_termux() or detect_install_method() == "pacman") and _safe_which("node")
++    if _pm_tool_path("node") or system_node:
+--- a/hermes_cli/venv_sync.py
++++ b/hermes_cli/venv_sync.py
+@@ -55,0 +56,4 @@
++    stamp = read_install_stamp(project_root)
++    if stamp.get("distribution") == "pacman" and stamp.get("updateMechanism") == "external":
++        # Pacman owns the dependency graph and PATH; PM facts describe other installs.
++        return None
+--- a/scripts/write_install_stamp.py
++++ b/scripts/write_install_stamp.py
+@@ -301 +301 @@
+-        choices=("docker", "nix", "desktop-app", "apt-termux"),
++        choices=("docker", "nix", "desktop-app", "apt-termux", "pacman"),

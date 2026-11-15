@@ -5,7 +5,7 @@ _pkgname=hermes-agent
 pkgname=python-${_pkgname}
 tag=0.23.1
 pkgver=0.23.1
-pkgrel=1
+pkgrel=2
 _commit=3b421578588243f920886e6fe79a6faa87ea026e
 pkgdesc="The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere"
 arch=('any')
@@ -18,7 +18,7 @@ depends=('nodejs>=26' 'python>=3.14' 'python-dotenv' 'python-prompt_toolkit' 'py
           'python-certifi' 'python-truststore' 'python-tomli-w' 'python-packaging' 'python-urllib3' 'python-websockets'
           'python-pillow' 'python-pillow-heif' 'python-multipart' 'python-cryptography'
           'python-fastapi' 'python-starlette' 'python-croniter' 'uvicorn'
-          'python-httptools' 'python-watchfiles')
+          'python-httptools' 'python-watchfiles' 'python-nemo-relay>=0.11' 'python-nemo-relay<0.12')
 optdepends=('python-telegram-bot: Telegram messaging support'
             'python-discord: Discord messaging support (PyPI: discord.py)'
             'python-aiohttp: Async HTTP for messaging/web, QQ bot & Wechat messaging needs this'
@@ -49,6 +49,8 @@ source=(
     "0003-preserve-system-python-for-arch-package.patch"
     "0004-publish-plugins-with-distro-python.patch"
     "test-external-plugins.py"
+    "0005-recognize-pacman-runtime-and-diagnostics.patch"
+    "test-arch-diagnostics.py"
     "hermes-wrapper"
     "check-package.py"
 )
@@ -57,6 +59,8 @@ sha256sums=('52a8eb321f368576034f40595491abf9646b60c3861eee0cf45f610e5faa9bb6'
             'e433a8ed6b48ae6b7de2772bb797be96db7b0a5d54d45c9e72310bcac633f4ff'
             '5a53126ef1f2698745118257f024308d912d68d148edde15705a0b23598336e7'
             '2bdc5b2fb43298b41587270799bebbe683a084dc0345c5d8674325732cf1c6fa'
+            '395f3391a527968586e935a52d9d5091ce3773df746dc350cf3958c76fa263c3'
+            'ad0dfd55a811dd1c047590eefb817e25b756959f218785c1b7887e213cf4c970'
             '904cd6e09ad691f7fefd90b2e13f03cf7e184917c3924ced34cfca16b9c456f8'
             '552ee1b026843174f95e6a3b4d4b57ed6676d8068538ef951f18c2e9a81d9b83')
 
@@ -75,6 +79,7 @@ prepare() {
   patch -p1 < "${srcdir}/0002-use-hermes-wrapper-for-systemd-gateway.patch"
   patch -p1 < "${srcdir}/0003-preserve-system-python-for-arch-package.patch"
   patch -p1 < "${srcdir}/0004-publish-plugins-with-distro-python.patch"
+  patch -p1 < "${srcdir}/0005-recognize-pacman-runtime-and-diagnostics.patch"
   # Arch supplies pnpm; retain workspace engines and the frozen dependency lock.
   python -c 'import json; from pathlib import Path; p=Path("package.json"); d=json.loads(p.read_text()); del d["scripts"]["preinstall"]; p.write_text(json.dumps(d, indent=2) + "\n")'
 }
@@ -88,7 +93,7 @@ build() {
   # We package those assets separately below, matching the upstream Nix layout.
   GIT_CEILING_DIRECTORIES="${srcdir}" python scripts/write_install_stamp.py --output install-stamp.json \
     --commit "${_commit}" --branch "v${tag}" --dirty --base-version "${pkgver}" --distance 0 \
-    --source build --update-mechanism external
+    --source build --distribution pacman --update-mechanism external
   HERMES_NIX_BUILD=1 python -m build --wheel --no-isolation --quiet
 
   # Only compile the dashboard and TUI, not the Electron desktop workspace.
@@ -101,6 +106,7 @@ check() {
   cd "${srcdir}/${_pkgname}-${tag}"
   HERMES_INSTALL_ROOT="$PWD" PYTHONPATH=. python "${srcdir}/check-package.py"
   HERMES_INSTALL_ROOT="$PWD" PYTHONPATH=. python "${srcdir}/test-external-plugins.py"
+  HERMES_INSTALL_ROOT="$PWD" PYTHONPATH=. python "${srcdir}/test-arch-diagnostics.py"
 }
 
 package() {

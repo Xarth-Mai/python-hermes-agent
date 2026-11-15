@@ -3,5 +3,6 @@ src/
 pkg/
 *.pkg.tar.zst
 *.pkg.tar.xz
+*.whl
 v*.tar.gz
 hermes-agent/

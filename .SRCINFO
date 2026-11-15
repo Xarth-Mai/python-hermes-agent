@@ -1,7 +1,7 @@
 pkgbase = python-hermes-agent
 	pkgdesc = The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere
 	pkgver = 0.23.1
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/NousResearch/hermes-agent
 	arch = any
 	license = MIT
@@ -48,6 +48,8 @@ pkgbase = python-hermes-agent
 	depends = uvicorn
 	depends = python-httptools
 	depends = python-watchfiles
+	depends = python-nemo-relay>=0.11
+	depends = python-nemo-relay<0.12
 	optdepends = python-telegram-bot: Telegram messaging support
 	optdepends = python-discord: Discord messaging support (PyPI: discord.py)
 	optdepends = python-aiohttp: Async HTTP for messaging/web, QQ bot & Wechat messaging needs this
@@ -76,6 +78,8 @@ pkgbase = python-hermes-agent
 	source = 0003-preserve-system-python-for-arch-package.patch
 	source = 0004-publish-plugins-with-distro-python.patch
 	source = test-external-plugins.py
+	source = 0005-recognize-pacman-runtime-and-diagnostics.patch
+	source = test-arch-diagnostics.py
 	source = hermes-wrapper
 	source = check-package.py
 	sha256sums = 52a8eb321f368576034f40595491abf9646b60c3861eee0cf45f610e5faa9bb6
@@ -83,6 +87,8 @@ pkgbase = python-hermes-agent
 	sha256sums = e433a8ed6b48ae6b7de2772bb797be96db7b0a5d54d45c9e72310bcac633f4ff
 	sha256sums = 5a53126ef1f2698745118257f024308d912d68d148edde15705a0b23598336e7
 	sha256sums = 2bdc5b2fb43298b41587270799bebbe683a084dc0345c5d8674325732cf1c6fa
+	sha256sums = 395f3391a527968586e935a52d9d5091ce3773df746dc350cf3958c76fa263c3
+	sha256sums = ad0dfd55a811dd1c047590eefb817e25b756959f218785c1b7887e213cf4c970
 	sha256sums = 904cd6e09ad691f7fefd90b2e13f03cf7e184917c3924ced34cfca16b9c456f8
 	sha256sums = 552ee1b026843174f95e6a3b4d4b57ed6676d8068538ef951f18c2e9a81d9b83
 

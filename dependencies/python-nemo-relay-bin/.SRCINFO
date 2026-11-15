@@ -1,0 +1,20 @@
+pkgbase = python-nemo-relay-bin
+	pkgdesc = Python bindings for the NeMo Relay agent runtime (upstream binary wheel)
+	pkgver = 0.11.1
+	pkgrel = 1
+	url = https://github.com/NVIDIA/NeMo-Relay
+	arch = x86_64
+	license = Apache-2.0
+	makedepends = python-installer
+	depends = python>=3.11
+	depends = glibc
+	depends = gcc-libs
+	provides = python-nemo-relay=0.11.1
+	conflicts = python-nemo-relay
+	noextract = nemo_relay-0.11.1-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+	options = !strip
+	options = !debug
+	source = https://files.pythonhosted.org/packages/57/e4/51816c5079c47ff40047e09cb5264f669bea82667f66c29db6880e285a2f/nemo_relay-0.11.1-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+	sha256sums = e039e97fc2b8b6a5574ece12717ec5d17f492ed048a77a7a270c1a40e101572b
+
+pkgname = python-nemo-relay-bin

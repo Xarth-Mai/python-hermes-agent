@@ -29,6 +29,16 @@ The patch is selected only for an `external` install stamp and native plugin sel
 
 Do not work around publication errors with dummy lockfiles or direct edits to `plugins.enabled`. Test a real `hermes plugins install ... --enable`, then read back plugin state; installer exit status alone is insufficient.
 
+## Validation for 0.23.1-2
+
+The follow-up release adds an explicit `pacman` distribution stamp. Native install detection, command diagnostics, update guidance and system Node detection now agree with the package owner. Startup does not activate another install's PM store or compare distro binaries against that store's pins. This is an ownership decision, not a replacement for package integrity checks.
+
+`python-nemo-relay` (>=0.11,<0.12) is a required core dependency on this host. Neither the official repositories nor AUR supplied it at validation time. A separately installable upstream-wheel package recipe is included at `dependencies/python-nemo-relay-bin/`; it provides the dependency without pip writes to the system interpreter. Its x86_64 abi3 wheel has a fixed checksum, and its native import was tested on the actual J1900 host. Build/install that package before building Hermes. Other architectures need their own reviewed dependency package; the included binary recipe does not claim to support them.
+
+Four additional regression tests first reproduced and then verified the install-owner, launcher, startup and Node-diagnostic defects. They isolate HOME/HERMES_HOME from live profiles. Both default and lxxbot **read-only doctor checks using the staged package** returned exit 0 and “All checks passed”; this does not prove a running Gateway has loaded the package. The default profile's legacy provider migration was a separate local operation using the native converter; that user configuration is not part of this repository.
+
+The full upstream Python dependency inventory still differs from the source lock: distro packages have newer versions, and `firecrawl-anydoc`, `browser-harness`, and `resvg-py` are not installed on the validation host. Browser/document/SVG backends requiring them were not validated, and a passing doctor must not be read as full upstream dependency parity.
+
 ## Validation for 0.23.1-1
 
 - Clean `makepkg` build completed as the non-root `mai` user, including the dashboard and TUI.

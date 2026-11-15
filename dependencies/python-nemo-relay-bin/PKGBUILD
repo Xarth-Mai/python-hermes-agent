@@ -1,0 +1,30 @@
+# Maintainer: Xarth-Mai
+pkgname=python-nemo-relay-bin
+pkgver=0.11.1
+pkgrel=1
+pkgdesc='Python bindings for the NeMo Relay agent runtime (upstream binary wheel)'
+arch=('x86_64')
+url='https://github.com/NVIDIA/NeMo-Relay'
+license=('Apache-2.0')
+depends=('python>=3.11' 'glibc' 'gcc-libs')
+makedepends=('python-installer')
+provides=("python-nemo-relay=${pkgver}")
+conflicts=('python-nemo-relay')
+options=('!strip' '!debug')
+_wheel="nemo_relay-${pkgver}-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+source=("https://files.pythonhosted.org/packages/57/e4/51816c5079c47ff40047e09cb5264f669bea82667f66c29db6880e285a2f/${_wheel}")
+noextract=("${_wheel}")
+sha256sums=('e039e97fc2b8b6a5574ece12717ec5d17f492ed048a77a7a270c1a40e101572b')
+
+check() {
+  local probe="${srcdir}/probe"
+  mkdir -p "${probe}"
+  python -m installer --destdir="${probe}" --prefix=/usr "${srcdir}/${_wheel}"
+  PYTHONPATH="${probe}$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" \
+    python -c 'import nemo_relay; from importlib.metadata import version; assert version("nemo-relay") == "0.11.1"; assert hasattr(nemo_relay, "plugin"); print("NeMo Relay native extension import passed")'
+}
+
+package() {
+  python -m installer --destdir="${pkgdir}" --prefix=/usr "${srcdir}/${_wheel}"
+  chmod -R a+rX "${pkgdir}/usr"
+}

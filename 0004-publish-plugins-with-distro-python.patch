@@ -1,6 +1,6 @@
 --- a/pm/client.py
 +++ b/pm/client.py
-@@ -217,6 +217,17 @@
+@@ -217,7 +217,18 @@
  def sync_venv(extras=None, *, explicit=False, plugins: PluginInput | None = None, repair=False,
                project_root: Path | None = None, evict_incompatible_plugins: bool = False,
                automatic: list[str] | None = None, carried: list[str] | None = None) -> None:
@@ -15,8 +15,9 @@
 +        from pm.arch_plugins import publish
 +        return publish(plugins)
 +
-     from pm.environments import running_from_selected_environment
+     from pm.environments import refuse_dependency_change, running_from_selected_environment
  
+     refuse_dependency_change()
      if extras and not explicit and not repair and not running_from_selected_environment(
 --- /dev/null
 +++ b/pm/arch_plugins.py
@@ -46,7 +47,7 @@
 +    from packaging.requirements import Requirement
 +    from packaging.specifiers import SpecifierSet
 +    from pm import paths
-+    from pm.install import _publication, _publish_inactive, _venv_install_lock
++    from pm.install import _publication, _publish_unbuilt, _venv_install_lock
 +    from pm.plugin_declarations import read_python_declaration
 +    from pm.publication import StagedPlugin
 +    from hermes_cli.runtime_state import recover_publication
@@ -91,4 +92,4 @@
 +                if req.extras or installed is None or not req.specifier.contains(installed, prereleases=True):
 +                    raise ValueError(f'Plugin dependency {spec} is not satisfied; install a compatible package with pacman')
 +        # Native journal + compare-and-swap publish; no environment/facts mutation.
-+        _publish_inactive(change)
++        _publish_unbuilt(change, 'dependencies supplied by pacman')

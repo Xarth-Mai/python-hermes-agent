@@ -1,12 +1,16 @@
 --- a/hermes_cli/config.py
 +++ b/hermes_cli/config.py
-@@ -282,0 +283,4 @@
+@@ -281,2 +281,6 @@
+     root = project_root if project_root is not None else get_project_root()
 +    from hermes_cli.steward import read_install_stamp
 +    stamp = read_install_stamp(root)
 +    if stamp.get("distribution") == "pacman" and stamp.get("updateMechanism") == "external":
 +        return "pacman"
-@@ -328,0 +333 @@
+     method = _install_method_stamp(root / ".install_method")
+@@ -323,2 +327,3 @@
+ _UPDATE_COMMAND_BY_METHOD = {
 +    "pacman": "pacman -Syu",
+     "docker": "docker pull nousresearch/hermes-agent:latest",
 --- a/hermes_cli/doctor_platform.py
 +++ b/hermes_cli/doctor_platform.py
 @@ -598 +598 @@
@@ -21,7 +25,9 @@
 +    if _pm_tool_path("node") or system_node:
 --- a/hermes_cli/venv_sync.py
 +++ b/hermes_cli/venv_sync.py
-@@ -55,0 +56,4 @@
+@@ -55,2 +55,6 @@
+     import pm
+     from hermes_cli.steward import read_install_stamp, sealed_steward
 +    stamp = read_install_stamp(project_root)
 +    if stamp.get("distribution") == "pacman" and stamp.get("updateMechanism") == "external":
 +        # Pacman owns the dependency graph and PATH; PM facts describe other installs.

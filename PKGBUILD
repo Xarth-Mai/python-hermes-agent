@@ -3,10 +3,10 @@
 
 _pkgname=hermes-agent
 pkgname=python-${_pkgname}
-tag=0.23.1
-pkgver=0.23.1
-pkgrel=2
-_commit=3b421578588243f920886e6fe79a6faa87ea026e
+tag=1.0.0
+pkgver=1.0.0
+pkgrel=1
+_commit=2e0157dd930767521e3f9ed1a7f61a7b59a0576d
 pkgdesc="The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere"
 arch=('any')
 url="https://github.com/NousResearch/${_pkgname}"
@@ -54,15 +54,15 @@ source=(
     "hermes-wrapper"
     "check-package.py"
 )
-sha256sums=('52a8eb321f368576034f40595491abf9646b60c3861eee0cf45f610e5faa9bb6'
+sha256sums=('e3f586ad2fa3fb701b945c900c15c2d78db439b18492da530fc31dff209e4098'
             '658cf475a1b8a064616136f2c2c659f97a8162ec4294ad8c8df4cfe03a41a6cc'
             'e433a8ed6b48ae6b7de2772bb797be96db7b0a5d54d45c9e72310bcac633f4ff'
-            '5a53126ef1f2698745118257f024308d912d68d148edde15705a0b23598336e7'
+            '9793d75e47452918923805828466f9d66e5536784cce7f2a074a96c86bbcad55'
             '2bdc5b2fb43298b41587270799bebbe683a084dc0345c5d8674325732cf1c6fa'
-            '395f3391a527968586e935a52d9d5091ce3773df746dc350cf3958c76fa263c3'
+            'b55c0bc722b501796c4b27968684fda81c0ddc037511a20a0795b5a97eeb6d7f'
             'ad0dfd55a811dd1c047590eefb817e25b756959f218785c1b7887e213cf4c970'
-            '904cd6e09ad691f7fefd90b2e13f03cf7e184917c3924ced34cfca16b9c456f8'
-            '552ee1b026843174f95e6a3b4d4b57ed6676d8068538ef951f18c2e9a81d9b83')
+            '10d3ca69a6b62a22cb00bc6ec6e6334a0119e83a0e8e035f845895c884bba7f2'
+            '58019858b759cd4e2f49b5cf462f1626f4a149ca4640da50251f9156ec005d11')
 
 prepare() {
   cd "${srcdir}/${_pkgname}-${tag}"
@@ -124,8 +124,8 @@ package() {
   # Runtime assets intentionally omitted from the Python wheel.
   # Keep them under /usr/share and expose them through HERMES_* in the wrapper.
   cp -r plugins "${_share}/plugins"
+  cp -r plugin-catalog "${_share}/plugin-catalog"
   cp -r locales "${_share}/locales"
-  cp -r optional-mcps "${_share}/optional-mcps"
 
   # Bundled skills and optional-skills are intentionally not packaged.
   # Users can manage skills separately through Hermes' skill management.
@@ -160,9 +160,9 @@ package() {
   # Packaging sanity checks.
   test -z "$(find "${pkgdir}/usr" -type d ! -perm -0555 -print -quit)"
   test -z "$(find "${pkgdir}/usr" -type f ! -perm -0444 -print -quit)"
-  test -f "${_share}/plugins/platforms/wecom/plugin.yaml"
+  test -f "${_share}/plugins/platforms/discord/plugin.yaml"
+  test -f "${_share}/plugin-catalog/wecom.yaml"
   test -d "${_share}/locales"
-  test -d "${_share}/optional-mcps"
   test -f "${_share}/web_dist/index.html"
   test -f "${pkgdir}/usr/lib/hermes-agent/ui-tui/dist/entry.js"
   node --check "${pkgdir}/usr/lib/hermes-agent/ui-tui/dist/entry.js"
